@@ -26,6 +26,9 @@
   # Use latest kernel.
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
+  # Clean /tmp on boot.
+  boot.tmp.cleanOnBoot = true;
+
   networking.hostName = "nixos"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
@@ -95,7 +98,7 @@
   users.users."aiko" = {
     isNormalUser = true;
     description = "aiko";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [ "networkmanager" "wheel" "libvirtd" "kvm" ];
     shell = pkgs.fish;
     packages = with pkgs; [
       kdePackages.kate
@@ -106,6 +109,25 @@
   # Install fish shell.
   programs.fish.enable = true;
 
+  # Podman (Docker-compatible).
+  virtualisation.podman = {
+    enable = true;
+    dockerCompat = true;
+  };
+
+  # Steam.
+  programs.steam.enable = true;
+
+  # Virtualization (virt-manager / libvirt / QEMU) for Linux & Windows VMs.
+  virtualisation.libvirtd = {
+    enable = true;
+    qemu = {
+      swtpm.enable = true;
+    };
+  };
+  programs.virt-manager.enable = true;
+  virtualisation.spiceUSBRedirection.enable = true;
+
   # Bluetooth.
   hardware.bluetooth.enable = true;
   hardware.bluetooth.powerOnBoot = true;
@@ -115,6 +137,22 @@
   programs.firefox = {
     enable = true;
     policies = {
+      DisableTelemetry = true;
+      DisableFirefoxStudies = true;
+      DisablePocket = true;
+      DontCheckDefaultBrowser = true;
+      OfferToSaveLogins = false; # Bitwarden is used instead
+
+      Preferences = {
+        "browser.uidensity" = { Value = 1; Status = "default"; }; # compact UI
+        "browser.compactmode.show" = { Value = true; Status = "default"; };
+        "browser.tabs.inTitlebar" = { Value = 0; Status = "default"; }; # better for bspwm
+        "toolkit.legacyUserProfileCustomizations.stylesheets" = { Value = true; Status = "default"; };
+        "svg.context-properties.content.enabled" = { Value = true; Status = "default"; };
+        "sidebar.verticalTabs" = { Value = false; Status = "default"; }; # use Sidebery instead
+        "browser.startup.page" = { Value = 3; Status = "default"; }; # restore session
+      };
+
       ExtensionSettings = {
         # uBlock Origin
         "uBlock0@raymondhill.net" = {
@@ -145,8 +183,57 @@
           install_url = "https://addons.mozilla.org/firefox/downloads/latest/traduzir-paginas-web/latest.xpi";
           installation_mode = "force_installed";
         };
+
+        # Sidebery (vertical tabs / Zen-like sidebar)
+        "{3c078156-979c-498b-8990-85f7987dd929}" = {
+          install_url = "https://addons.mozilla.org/firefox/downloads/latest/sidebery/latest.xpi";
+          installation_mode = "force_installed";
+        };
       };
     };
+  };
+
+  # Thunderbird.
+  programs.thunderbird = {
+    enable = true;
+    policies = {
+      DisableTelemetry = true;
+      DisableAppUpdate = true; # updates are managed by NixOS
+      DontCheckDefaultClient = true;
+
+      Preferences = {
+        "mail.uidensity" = { Value = 1; Status = "default"; }; # compact UI
+        "mailnews.start_page.enabled" = { Value = false; Status = "default"; }; # no start page
+        "mail.tabs.drawInTitlebar" = { Value = false; Status = "default"; }; # better for bspwm
+        "calendar.ui.version" = { Value = 3; Status = "default"; };
+        "mail.biff.play_sound" = { Value = true; Status = "default"; };
+        "mail.shell.checkDefaultClient" = { Value = false; Status = "locked"; };
+      };
+
+      ExtensionSettings = {
+        # Russian language pack
+        "langpack-ru@thunderbird.mozilla.org" = {
+          installation_mode = "force_installed";
+          install_url = "https://addons.thunderbird.net/thunderbird/downloads/latest/russian-ru-language-pack/latest.xpi";
+        };
+      };
+    };
+  };
+
+  # Flatpak.
+  services.flatpak.enable = true;
+
+  # AppImage support.
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
+  # XDG portals (useful for Flatpak and desktop integration).
+  xdg.portal = {
+    enable = true;
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+    config.common.default = "gtk";
   };
 
   # Allow unfree packages
@@ -167,6 +254,13 @@
      btop
      fastfetch
      feh
+
+     # Notifications
+     dunst
+     libnotify
+
+     # Screenshots
+     flameshot
    ];
 
   systemd.user.services.polkit-gnome-authentication-agent-1 = {
