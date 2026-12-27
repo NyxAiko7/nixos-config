@@ -17,6 +17,7 @@
       ./fingerprint.nix
       ./silent-sddm.nix
       ./tlp.nix
+      ./xlibre.nix
     ];
 
   # Use the Limine EFI boot loader.
