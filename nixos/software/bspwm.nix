@@ -4,7 +4,6 @@
   services.xserver = {
     enable = true;
     desktopManager.xterm.enable = false;
-    displayManager.defaultSession = "none+bspwm";
 
     windowManager.bspwm = {
       enable = true;
@@ -12,6 +11,8 @@
       sxhkd.configFile = "/home/aiko/.config/sxhkd/sxhkdrc";
     };
   };
+
+  services.displayManager.defaultSession = "none+bspwm";
 
   # Экран блокировки: i3lock-color + PAM-сервис (pam_start("i3lock", ...)).
   programs.i3lock = {
